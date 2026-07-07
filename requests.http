@@ -1,0 +1,59 @@
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Deniz",
+  "email": "deniz@example.com",
+  "role": "USER"
+}
+
+###
+
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Ahmet",
+  "email": "ahmet@example.com",
+  "role": "ADMIN"
+}
+
+###
+
+GET http://localhost:8080/api/users
+
+###
+
+POST http://localhost:8080/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Rapor hazırla",
+  "description": "Analiz dokümanını güncelle",
+  "status": "TODO",
+  "userIds": [1, 2]
+}
+
+###
+
+GET http://localhost:8080/api/tasks
+
+###
+
+GET http://localhost:8080/api/tasks/1
+
+###
+
+PUT http://localhost:8080/api/tasks/1
+Content-Type: application/json
+
+{
+  "title": "Rapor hazırla güncellendi",
+  "description": "Implementation aşaması yapılacak",
+  "status": "IN_PROGRESS",
+  "userIds": [1]
+}
+
+###
+
+DELETE http://localhost:8080/api/tasks/1
