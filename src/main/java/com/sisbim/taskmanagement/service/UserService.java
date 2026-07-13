@@ -3,6 +3,7 @@ package com.sisbim.taskmanagement.service;
 import com.sisbim.taskmanagement.dto.UserCreateRequest;
 import com.sisbim.taskmanagement.dto.UserResponse;
 import com.sisbim.taskmanagement.exception.UserNotFoundException;
+import com.sisbim.taskmanagement.mapper.UserMapper;
 import com.sisbim.taskmanagement.model.User;
 import com.sisbim.taskmanagement.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -13,9 +14,11 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, UserMapper userMapper) {
         this.userRepository = userRepository;
+        this.userMapper = userMapper;
     }
 
     public UserResponse createUser(UserCreateRequest request) {
@@ -27,13 +30,13 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
 
-        return mapToUserResponse(savedUser);
+        return userMapper.toResponse(savedUser);
     }
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll()
                 .stream()
-                .map(this::mapToUserResponse)
+                .map(userMapper::toResponse)
                 .toList();
     }
 
@@ -41,16 +44,6 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
 
-        return mapToUserResponse(user);
-    }
-
-    private UserResponse mapToUserResponse(User user) {
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                user.getCreatedAt()
-        );
+        return userMapper.toResponse(user);
     }
 }

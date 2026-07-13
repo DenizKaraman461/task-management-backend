@@ -3,6 +3,7 @@ package com.sisbim.taskmanagement.controller;
 import com.sisbim.taskmanagement.dto.TaskCreateRequest;
 import com.sisbim.taskmanagement.dto.TaskResponse;
 import com.sisbim.taskmanagement.dto.TaskUpdateRequest;
+import com.sisbim.taskmanagement.response.ApiResponse;
 import com.sisbim.taskmanagement.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -22,29 +23,61 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody TaskCreateRequest request) {
-        TaskResponse response = taskService.createTask(request);
+    public ResponseEntity<ApiResponse<TaskResponse>> createTask(
+            @Valid @RequestBody TaskCreateRequest request
+    ) {
+        TaskResponse task = taskService.createTask(request);
+
+        ApiResponse<TaskResponse> response = new ApiResponse<>(
+                task,
+                "Task başarıyla oluşturuldu",
+                HttpStatus.CREATED.value()
+        );
+
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public ResponseEntity<List<TaskResponse>> getAllTasks() {
-        List<TaskResponse> response = taskService.getAllTasks();
+    public ResponseEntity<ApiResponse<List<TaskResponse>>> getAllTasks() {
+        List<TaskResponse> tasks = taskService.getAllTasks();
+
+        ApiResponse<List<TaskResponse>> response = new ApiResponse<>(
+                tasks,
+                "Tasklar başarıyla listelendi",
+                HttpStatus.OK.value()
+        );
+
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TaskResponse> getTaskById(@PathVariable Long id) {
-        TaskResponse response = taskService.getTaskById(id);
+    public ResponseEntity<ApiResponse<TaskResponse>> getTaskById(
+            @PathVariable Long id
+    ) {
+        TaskResponse task = taskService.getTaskById(id);
+
+        ApiResponse<TaskResponse> response = new ApiResponse<>(
+                task,
+                "Task başarıyla getirildi",
+                HttpStatus.OK.value()
+        );
+
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TaskResponse> updateTask(
+    public ResponseEntity<ApiResponse<TaskResponse>> updateTask(
             @PathVariable Long id,
             @Valid @RequestBody TaskUpdateRequest request
     ) {
-        TaskResponse response = taskService.updateTask(id, request);
+        TaskResponse task = taskService.updateTask(id, request);
+
+        ApiResponse<TaskResponse> response = new ApiResponse<>(
+                task,
+                "Task başarıyla güncellendi",
+                HttpStatus.OK.value()
+        );
+
         return ResponseEntity.ok(response);
     }
 

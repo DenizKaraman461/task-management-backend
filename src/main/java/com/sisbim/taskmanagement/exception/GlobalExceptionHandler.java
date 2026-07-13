@@ -1,5 +1,6 @@
 package com.sisbim.taskmanagement.exception;
 
+import com.sisbim.taskmanagement.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -8,61 +9,76 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(TaskNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleTaskNotFound(
+    public ResponseEntity<ApiResponse<Void>> handleTaskNotFound(
             TaskNotFoundException exception,
             HttpServletRequest request
     ) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("status", 404);
-        error.put("message", exception.getMessage());
-        error.put("path", request.getRequestURI());
+        ApiResponse<Void> response = new ApiResponse<>(
+                null,
+                exception.getMessage(),
+                HttpStatus.NOT_FOUND.value()
+        );
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(response);
     }
 
     @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleUserNotFound(
+    public ResponseEntity<ApiResponse<Void>> handleUserNotFound(
             UserNotFoundException exception,
             HttpServletRequest request
     ) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("status", 404);
-        error.put("message", exception.getMessage());
-        error.put("path", request.getRequestURI());
+        ApiResponse<Void> response = new ApiResponse<>(
+                null,
+                exception.getMessage(),
+                HttpStatus.NOT_FOUND.value()
+        );
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(response);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationErrors(
+    public ResponseEntity<ApiResponse<Void>> handleValidationErrors(
             MethodArgumentNotValidException exception,
             HttpServletRequest request
     ) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("status", 400);
-        error.put("message", exception.getBindingResult().getFieldErrors().get(0).getDefaultMessage());
-        error.put("path", request.getRequestURI());
+        String message = exception
+                .getBindingResult()
+                .getFieldErrors()
+                .get(0)
+                .getDefaultMessage();
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        ApiResponse<Void> response = new ApiResponse<>(
+                null,
+                message,
+                HttpStatus.BAD_REQUEST.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidJsonOrEnum(
+    public ResponseEntity<ApiResponse<Void>> handleInvalidJsonOrEnum(
             HttpMessageNotReadableException exception,
             HttpServletRequest request
     ) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("status", 400);
-        error.put("message", "Request body geçersiz veya enum değeri hatalı");
-        error.put("path", request.getRequestURI());
+        ApiResponse<Void> response = new ApiResponse<>(
+                null,
+                "Request body geçersiz veya enum değeri hatalı",
+                HttpStatus.BAD_REQUEST.value()
+        );
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
     }
 }

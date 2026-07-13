@@ -3,9 +3,9 @@ package com.sisbim.taskmanagement.service;
 import com.sisbim.taskmanagement.dto.TaskCreateRequest;
 import com.sisbim.taskmanagement.dto.TaskResponse;
 import com.sisbim.taskmanagement.dto.TaskUpdateRequest;
-import com.sisbim.taskmanagement.dto.UserResponse;
 import com.sisbim.taskmanagement.exception.TaskNotFoundException;
 import com.sisbim.taskmanagement.exception.UserNotFoundException;
+import com.sisbim.taskmanagement.mapper.TaskMapper;
 import com.sisbim.taskmanagement.model.Task;
 import com.sisbim.taskmanagement.model.TaskStatus;
 import com.sisbim.taskmanagement.model.User;
@@ -22,10 +22,16 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
+    private final TaskMapper taskMapper;
 
-    public TaskService(TaskRepository taskRepository, UserRepository userRepository) {
+    public TaskService(
+            TaskRepository taskRepository,
+            UserRepository userRepository,
+            TaskMapper taskMapper
+    ) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
+        this.taskMapper = taskMapper;
     }
 
     public TaskResponse createTask(TaskCreateRequest request) {
@@ -45,13 +51,13 @@ public class TaskService {
 
         Task savedTask = taskRepository.save(task);
 
-        return mapToTaskResponse(savedTask);
+        return taskMapper.toResponse(savedTask);
     }
 
     public List<TaskResponse> getAllTasks() {
         return taskRepository.findAll()
                 .stream()
-                .map(this::mapToTaskResponse)
+                .map(taskMapper::toResponse)
                 .toList();
     }
 
@@ -59,7 +65,7 @@ public class TaskService {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException(id));
 
-        return mapToTaskResponse(task);
+        return taskMapper.toResponse(task);
     }
 
     public TaskResponse updateTask(Long id, TaskUpdateRequest request) {
@@ -75,7 +81,7 @@ public class TaskService {
 
         Task updatedTask = taskRepository.save(task);
 
-        return mapToTaskResponse(updatedTask);
+        return taskMapper.toResponse(updatedTask);
     }
 
     public void deleteTask(Long id) {
@@ -90,32 +96,5 @@ public class TaskService {
                 .map(userId -> userRepository.findById(userId)
                         .orElseThrow(() -> new UserNotFoundException(userId)))
                 .collect(Collectors.toSet());
-    }
-
-    private TaskResponse mapToTaskResponse(Task task) {
-        Set<UserResponse> users = task.getUsers()
-                .stream()
-                .map(this::mapToUserResponse)
-                .collect(Collectors.toSet());
-
-        return new TaskResponse(
-                task.getId(),
-                task.getTitle(),
-                task.getDescription(),
-                task.getStatus(),
-                task.getCreatedAt(),
-                task.getUpdatedAt(),
-                users
-        );
-    }
-
-    private UserResponse mapToUserResponse(User user) {
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                user.getCreatedAt()
-        );
     }
 }
