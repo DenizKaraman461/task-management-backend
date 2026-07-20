@@ -1,7 +1,6 @@
 package com.sisbim.taskmanagement.exception;
 
-import com.sisbim.taskmanagement.response.ApiResponse;
-import jakarta.servlet.http.HttpServletRequest;
+import com.sisbim.taskmanagement.result.ServiceResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -12,42 +11,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(TaskNotFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleTaskNotFound(
-            TaskNotFoundException exception,
-            HttpServletRequest request
-    ) {
-        ApiResponse<Void> response = new ApiResponse<>(
-                null,
-                exception.getMessage(),
-                HttpStatus.NOT_FOUND.value()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(response);
-    }
-
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUserNotFound(
-            UserNotFoundException exception,
-            HttpServletRequest request
-    ) {
-        ApiResponse<Void> response = new ApiResponse<>(
-                null,
-                exception.getMessage(),
-                HttpStatus.NOT_FOUND.value()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(response);
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> handleValidationErrors(
-            MethodArgumentNotValidException exception,
-            HttpServletRequest request
+    public ResponseEntity<ServiceResult<Void>> handleValidationErrors(
+            MethodArgumentNotValidException exception
     ) {
         String message = exception
                 .getBindingResult()
@@ -55,30 +21,41 @@ public class GlobalExceptionHandler {
                 .get(0)
                 .getDefaultMessage();
 
-        ApiResponse<Void> response = new ApiResponse<>(
-                null,
+        ServiceResult<Void> result = ServiceResult.failure(
                 message,
                 HttpStatus.BAD_REQUEST.value()
         );
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+                .status(result.getStatusCode())
+                .body(result);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleInvalidJsonOrEnum(
-            HttpMessageNotReadableException exception,
-            HttpServletRequest request
+    public ResponseEntity<ServiceResult<Void>> handleInvalidJsonOrEnum(
+            HttpMessageNotReadableException exception
     ) {
-        ApiResponse<Void> response = new ApiResponse<>(
-                null,
+        ServiceResult<Void> result = ServiceResult.failure(
                 "Request body geçersiz veya enum değeri hatalı",
                 HttpStatus.BAD_REQUEST.value()
         );
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+                .status(result.getStatusCode())
+                .body(result);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ServiceResult<Void>> handleGeneralException(
+            Exception exception
+    ) {
+        ServiceResult<Void> result = ServiceResult.failure(
+                "Beklenmeyen bir hata oluştu",
+                HttpStatus.INTERNAL_SERVER_ERROR.value()
+        );
+
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 }

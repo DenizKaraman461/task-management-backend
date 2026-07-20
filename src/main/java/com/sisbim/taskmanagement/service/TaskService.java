@@ -3,14 +3,14 @@ package com.sisbim.taskmanagement.service;
 import com.sisbim.taskmanagement.dto.TaskCreateRequest;
 import com.sisbim.taskmanagement.dto.TaskResponse;
 import com.sisbim.taskmanagement.dto.TaskUpdateRequest;
-import com.sisbim.taskmanagement.exception.TaskNotFoundException;
-import com.sisbim.taskmanagement.exception.UserNotFoundException;
 import com.sisbim.taskmanagement.mapper.TaskMapper;
 import com.sisbim.taskmanagement.model.Task;
 import com.sisbim.taskmanagement.model.TaskStatus;
 import com.sisbim.taskmanagement.model.User;
 import com.sisbim.taskmanagement.repository.TaskRepository;
 import com.sisbim.taskmanagement.repository.UserRepository;
+import com.sisbim.taskmanagement.result.ServiceResult;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -34,10 +34,21 @@ public class TaskService {
         this.taskMapper = taskMapper;
     }
 
-    public TaskResponse createTask(TaskCreateRequest request) {
-        Set<User> users = findUsersByIds(request.getUserIds());
+    public ServiceResult<TaskResponse> createTask(
+            TaskCreateRequest request
+    ) {
+        ServiceResult<Set<User>> userResult =
+                findUsersByIds(request.getUserIds());
+
+        if (!userResult.isSuccess()) {
+            return ServiceResult.failure(
+                    userResult.getMessage(),
+                    userResult.getStatusCode()
+            );
+        }
 
         TaskStatus status = request.getStatus();
+
         if (status == null) {
             status = TaskStatus.TODO;
         }
@@ -46,55 +57,122 @@ public class TaskService {
                 request.getTitle(),
                 request.getDescription(),
                 status,
-                users
+                userResult.getData()
         );
 
         Task savedTask = taskRepository.save(task);
+        TaskResponse response = taskMapper.toResponse(savedTask);
 
-        return taskMapper.toResponse(savedTask);
+        return ServiceResult.success(
+                response,
+                "Task başarıyla oluşturuldu",
+                HttpStatus.CREATED.value()
+        );
     }
 
-    public List<TaskResponse> getAllTasks() {
-        return taskRepository.findAll()
+    public ServiceResult<List<TaskResponse>> getAllTasks() {
+        List<TaskResponse> tasks = taskRepository.findAll()
                 .stream()
                 .map(taskMapper::toResponse)
                 .toList();
+
+        return ServiceResult.success(
+                tasks,
+                "Tasklar başarıyla listelendi",
+                HttpStatus.OK.value()
+        );
     }
 
-    public TaskResponse getTaskById(Long id) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
-
-        return taskMapper.toResponse(task);
+    public ServiceResult<TaskResponse> getTaskById(Long id) {
+        return taskRepository.findById(id)
+                .map(task -> ServiceResult.success(
+                        taskMapper.toResponse(task),
+                        "Task başarıyla getirildi",
+                        HttpStatus.OK.value()
+                ))
+                .orElseGet(() -> ServiceResult.failure(
+                        "Task not found with id: " + id,
+                        HttpStatus.NOT_FOUND.value()
+                ));
     }
 
-    public TaskResponse updateTask(Long id, TaskUpdateRequest request) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
+    public ServiceResult<TaskResponse> updateTask(
+            Long id,
+            TaskUpdateRequest request
+    ) {
+        Task task = taskRepository.findById(id).orElse(null);
 
-        Set<User> users = findUsersByIds(request.getUserIds());
+        if (task == null) {
+            return ServiceResult.failure(
+                    "Task not found with id: " + id,
+                    HttpStatus.NOT_FOUND.value()
+            );
+        }
+
+        ServiceResult<Set<User>> userResult =
+                findUsersByIds(request.getUserIds());
+
+        if (!userResult.isSuccess()) {
+            return ServiceResult.failure(
+                    userResult.getMessage(),
+                    userResult.getStatusCode()
+            );
+        }
 
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
         task.setStatus(request.getStatus());
-        task.setUsers(users);
+        task.setUsers(userResult.getData());
 
         Task updatedTask = taskRepository.save(task);
+        TaskResponse response = taskMapper.toResponse(updatedTask);
 
-        return taskMapper.toResponse(updatedTask);
+        return ServiceResult.success(
+                response,
+                "Task başarıyla güncellendi",
+                HttpStatus.OK.value()
+        );
     }
 
-    public void deleteTask(Long id) {
-        Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException(id));
+    public ServiceResult<Void> deleteTask(Long id) {
+        Task task = taskRepository.findById(id).orElse(null);
+
+        if (task == null) {
+            return ServiceResult.failure(
+                    "Task not found with id: " + id,
+                    HttpStatus.NOT_FOUND.value()
+            );
+        }
 
         taskRepository.delete(task);
+
+        return ServiceResult.success(
+                null,
+                "Task başarıyla silindi",
+                HttpStatus.NO_CONTENT.value()
+        );
     }
 
-    private Set<User> findUsersByIds(Set<Long> userIds) {
-        return userIds.stream()
-                .map(userId -> userRepository.findById(userId)
-                        .orElseThrow(() -> new UserNotFoundException(userId)))
+    private ServiceResult<Set<User>> findUsersByIds(
+            Set<Long> userIds
+    ) {
+        Set<User> users = userIds.stream()
+                .map(userRepository::findById)
+                .filter(optionalUser -> optionalUser.isPresent())
+                .map(optionalUser -> optionalUser.get())
                 .collect(Collectors.toSet());
+
+        if (users.size() != userIds.size()) {
+            return ServiceResult.failure(
+                    "Bir veya daha fazla user bulunamadı",
+                    HttpStatus.NOT_FOUND.value()
+            );
+        }
+
+        return ServiceResult.success(
+                users,
+                "Userlar bulundu",
+                HttpStatus.OK.value()
+        );
     }
 }

@@ -1,8 +1,8 @@
 # Task Management Backend
 
-Bu proje, PBI-02 implementation aşaması için geliştirilmiş basit bir Task Management backend uygulamasıdır. Projede kullanıcılar oluşturulabilir; tasklar oluşturulabilir, listelenebilir, güncellenebilir ve silinebilir. Tasklar birden fazla kullanıcıya atanabilir.
+Bu proje; kullanıcıların oluşturulabildiği, taskların oluşturulabildiği, listelenebildiği, güncellenebildiği, silinebildiği ve birden fazla kullanıcıya atanabildiği REST API tabanlı bir backend uygulamasıdır.
 
-PBI-03 kapsamında mevcut kodun davranışı korunarak kod inceleme ve refactoring çalışmaları yapılmıştır.
+Proje PBI-02 kapsamında implemente edilmiş, PBI-03 kapsamında kod inceleme ve refactoring çalışmaları yapılmış, PBI-04 kapsamında ise response, validation ve hata yönetimi yapısı standartlaştırılmıştır.
 
 ## Kullanılan Teknolojiler
 
@@ -18,7 +18,7 @@ PBI-03 kapsamında mevcut kodun davranışı korunarak kod inceleme ve refactori
 
 ## Projeyi Çalıştırma
 
-Projeyi çalıştırmak için ana application class çalıştırılır:
+Ana application class çalıştırılır:
 
 ```text
 TaskManagementBackendApplication
@@ -32,13 +32,9 @@ http://localhost:8080
 
 ## H2 Console
 
-H2 database console'a şu adresten erişilebilir:
-
 ```text
 http://localhost:8080/h2-console
 ```
-
-Bağlantı bilgileri:
 
 ```text
 JDBC URL: jdbc:h2:mem:taskdb
@@ -48,24 +44,44 @@ Password: boş bırakılır
 
 ## Varsayımlar
 
-- Authentication yapılmamıştır.
-- Login/register sistemi yoktur.
+- Authentication ve login/register sistemi bulunmamaktadır.
 - User modeli, taskların kullanıcılara atanabilmesi için eklenmiştir.
-- Role bilgisi enum olarak tutulmuştur.
-- TaskStatus bilgisi enum olarak tutulmuştur.
+- Role ve TaskStatus bilgileri enum olarak tutulur.
 - Bir task birden fazla kullanıcıya atanabilir.
-- Bu nedenle Task ve User arasında ManyToMany ilişki kurulmuştur.
+- Task ve User arasında ManyToMany ilişki vardır.
 - Task-user ilişkisi `task_users` ara tablosunda tutulur.
-- H2 in-memory database kullanılmıştır.
-- Uygulama kapatıldığında veriler sıfırlanır.
+- H2 in-memory database kullanıldığı için uygulama kapatıldığında veriler sıfırlanır.
 - `createdAt` ve `updatedAt` alanları sistem tarafından otomatik yönetilir.
-- Validation controller içinde manuel if bloklarıyla değil, DTO validasyonları ve `GlobalExceptionHandler` üzerinden yapılır.
+- Validation işlemleri controller içinde manuel `if` bloklarıyla değil, DTO validasyonları ve global hata yönetimi üzerinden yapılır.
 
-## API Response Yapısı
+## ServiceResult Response Yapısı
 
-Başarılı ve hatalı cevaplar ortak bir `ApiResponse<T>` yapısı ile dönülür.
+Başarılı ve başarısız işlemler ortak bir `ServiceResult<T>` modeliyle temsil edilir:
 
-Örnek başarılı response:
+```text
+data
+message
+statusCode
+success
+```
+
+Service katmanı işlem sonucunu üretir. Controller ise service tarafından belirlenen durum kodunu gerçek HTTP status kodu olarak kullanır:
+
+```java
+return ResponseEntity
+        .status(result.getStatusCode())
+        .body(result);
+```
+
+Bu yapı sayesinde response body içinde `404` bulunurken gerçek HTTP cevabının yanlışlıkla `200 OK` dönmesi engellenir.
+
+### Başarılı Response Örneği
+
+Gerçek HTTP status:
+
+```text
+201 Created
+```
 
 ```json
 {
@@ -75,27 +91,38 @@ Başarılı ve hatalı cevaplar ortak bir `ApiResponse<T>` yapısı ile dönül�
     "status": "TODO"
   },
   "message": "Task başarıyla oluşturuldu",
-  "statusCode": 201
+  "statusCode": 201,
+  "success": true
 }
 ```
 
-Örnek hata response'u:
+### Hatalı Response Örneği
+
+Gerçek HTTP status:
+
+```text
+404 Not Found
+```
 
 ```json
 {
   "data": null,
   "message": "Task not found with id: 999",
-  "statusCode": 404
+  "statusCode": 404,
+  "success": false
 }
 ```
 
-Kullanılan temel HTTP durum kodları:
+### HTTP Durum Kodları
 
 - `201 Created`: Yeni user veya task oluşturulduğunda
 - `200 OK`: Listeleme, tek kayıt getirme ve güncelleme işlemlerinde
-- `204 No Content`: Task silme başarılı olduğunda
+- `204 No Content`: Task başarıyla silindiğinde
 - `400 Bad Request`: Validation, hatalı JSON veya geçersiz enum durumlarında
 - `404 Not Found`: User veya task bulunamadığında
+- `500 Internal Server Error`: Beklenmeyen sunucu hatalarında
+
+> Başarılı DELETE işleminde `204 No Content` standardı gereği response body gönderilmez.
 
 ## API Endpointleri
 
@@ -153,30 +180,15 @@ Kullanılan temel HTTP durum kodları:
 
 ## API Test Scriptini Çalıştırma
 
-Projede manuel API testlerini hızlıca çalıştırmak için `api-test.ps1` dosyası kullanılabilir.
-
-Önce Spring Boot uygulaması çalıştırılmalıdır:
-
-```text
-TaskManagementBackendApplication.java → Run
-```
-
-Uygulama çalıştıktan sonra terminalde proje ana klasöründe aşağıdaki komut çalıştırılır:
+Önce uygulama başlatılır, ardından proje ana klasöründe:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\api-test.ps1
 ```
 
-Bu script sırasıyla şu işlemleri yapar:
+Script kullanıcı oluşturma, listeleme, task oluşturma, listeleme ve güncelleme işlemlerini gerçekleştirir.
 
-- Kullanıcı oluşturur.
-- Kullanıcıları listeler.
-- Task oluşturur.
-- Taskları listeler.
-- Task günceller.
-- Güncellenmiş taskları tekrar listeler.
-
-Script çalıştıktan sonra H2 Console üzerinden tablolar kontrol edilebilir:
+H2 tabloları:
 
 ```sql
 SELECT * FROM USERS;
@@ -184,95 +196,187 @@ SELECT * FROM TASKS;
 SELECT * FROM TASK_USERS;
 ```
 
-## PBI-03 Code Review ve Refactoring
+## PBI-03 — Code Review ve Refactoring
 
-PBI-03 kapsamında yeni özellik eklenmeden mevcut kodun okunabilirliği ve mimari düzeni iyileştirilmiştir.
+PBI-03 kapsamında yeni bir iş özelliği eklenmeden mevcut kodun okunabilirliği ve mimari düzeni iyileştirilmiştir.
 
-### Yapılan Değişiklikler
+### Kod İncelemesinde Belirlenen Noktalar
 
-- Entity ve response DTO dönüşümleri service classlarından ayrıldı.
+- Entity → response DTO dönüşüm kodları service classlarında bulunuyordu.
+- Aynı User → UserResponse dönüşümü birden fazla yerde tekrar ediyordu.
+- Service classları hem iş kurallarından hem de mapping işlemlerinden sorumluydu.
+- Response üretim sorumlulukları katmanlar arasında yeterince net ayrılmamıştı.
+- Test kapsamının genişletilmesi gerekiyordu.
+
+### Yapılan Refactoring
+
 - `UserMapper` ve `TaskMapper` classları eklendi.
-- `UserService` ve `TaskService` yalnızca iş kurallarına odaklanacak şekilde sadeleştirildi.
-- Service classlarında tekrar eden `mapToUserResponse` kodu kaldırıldı.
-- Başarılı cevaplar `ApiResponse<T>` ile standart hale getirildi.
-- `GlobalExceptionHandler` hata cevaplarını aynı response formatında dönecek şekilde güncellendi.
-- Test senaryoları genişletildi.
+- Entity → response DTO dönüşümleri mapper katmanına taşındı.
+- Tekrarlayan mapping kodları service classlarından kaldırıldı.
+- `UserService` ve `TaskService` iş kuralları ile repository işlemlerine odaklanacak şekilde sadeleştirildi.
+- Ortak sonuç modeli olarak `ServiceResult<T>` kullanıldı.
+- Controllerlar, service sonucundaki `statusCode` değerini gerçek HTTP response statusu olarak kullanacak şekilde düzenlendi.
+- Unit testler TP, TN, FP ve FN senaryolarıyla genişletildi.
 
-### Neden Bu Değişiklikler Yapıldı?
-
-Refactoring öncesinde service classları hem iş kurallarını yürütüyor hem de entity nesnelerini response DTO'lara çeviriyordu. Ayrıca `User` nesnesini `UserResponse` nesnesine çeviren aynı kod birden fazla service içinde tekrar ediyordu.
-
-Mapping işlemlerinin ayrı mapper classlarına taşınmasıyla:
+### Neden Yapıldı?
 
 - Kod tekrarı azaltıldı.
 - Sorumluluklar daha net ayrıldı.
-- Service classları kısaldı ve okunabilirliği arttı.
-- Mapping işlemleri tek bir yerden yönetilebilir hale geldi.
+- Service classları kısaldı.
+- Okunabilirlik arttı.
+- DTO dönüşümleri tek bir yerden yönetilebilir hale geldi.
+- Bakım maliyeti azaltıldı.
 
 ### Öncesi ve Sonrası
 
-**Öncesi:**
-
-- Service classları iş kurallarıyla birlikte DTO dönüşümlerini de yapıyordu.
-- Aynı `User → UserResponse` dönüşüm kodu birden fazla class içinde bulunuyordu.
-- Başarılı ve hatalı response body'leri ortak bir yapıya sahip değildi.
-
-**Sonrası:**
-
-- DTO dönüşümleri `UserMapper` ve `TaskMapper` tarafından yapılıyor.
-- Service classları repository ve iş kurallarına odaklanıyor.
-- Response'lar `data`, `message` ve `statusCode` alanlarını içeren ortak yapıda dönüyor.
-- Refactoring sonrası uygulama davranışı değiştirilmeden bütün testler başarıyla çalışıyor.
-
-## Testler
-
-Projede service katmanı için unit testler yazılmıştır.
-
-Testleri çalıştırmak için IntelliJ Maven panelinden aşağıdaki adım kullanılabilir:
+**Öncesi**
 
 ```text
-Lifecycle → test
+Controller
+    ↓
+Service → iş kuralları + repository işlemleri + DTO mapping
+    ↓
+Response DTO
 ```
 
-Alternatif olarak sistemde Maven kuruluysa:
+**Sonrası**
 
 ```text
-mvn test
+Controller → gerçek HTTP statusu döndürür
+    ↓
+Service → iş kuralları + ServiceResult
+    ↓
+Mapper → Entity → Response DTO
+    ↓
+Repository
 ```
 
-### TaskServiceTest
+İş kuralları ve endpointlerin temel amaçları korunmuştur. Refactoring sonrasında tüm unit testlerin geçmesiyle mevcut davranış doğrulanmıştır.
 
-- `createTask_success`
-- `createTask_userNotFound_throwsException`
-- `getTaskById_success`
-- `getTaskById_notFound_throwsException`
-- `deleteTask_success`
+## PBI-04 — Global Error Handling ve Validation
 
-### UserServiceTest
+PBI-04 kapsamında hata yönetimi ve validation response yapısı standartlaştırılmıştır.
 
-- `createUser_success`
-- `getUserById_success`
-- `getUserById_notFound_throwsException`
-- `getAllUsers_success`
+### Global Hata Yönetimi
 
-Toplam 9 test çalıştırılmıştır. Son test sonucunda:
+`GlobalExceptionHandler`, controllerlara ulaşan framework ve uygulama hatalarını merkezi olarak yönetir.
+
+Temel hata tipleri:
+
+- `MethodArgumentNotValidException`: DTO validation hataları
+- `HttpMessageNotReadableException`: Hatalı JSON veya geçersiz enum değerleri
+- `Exception`: Beklenmeyen genel hatalar
+
+Business seviyesindeki bulunamama ve geçersiz ilişki sonuçları service katmanında `ServiceResult.failure(...)` ile aynı response formatında üretilir.
+
+Client tarafına stack trace, SQL hatası, Java class/package bilgisi veya internal exception detayı gönderilmez.
+
+### Tutarlı Hata Response Formatı
+
+```json
+{
+  "data": null,
+  "message": "Hatanın kullanıcıya uygun açıklaması",
+  "statusCode": 400,
+  "success": false
+}
+```
+
+### Örnek Hata Çıktıları
+
+#### Validation Hatası — 400
+
+```json
+{
+  "data": null,
+  "message": "Title is required",
+  "statusCode": 400,
+  "success": false
+}
+```
+
+#### Geçersiz JSON veya Enum — 400
+
+```json
+{
+  "data": null,
+  "message": "Request body geçersiz veya enum değeri hatalı",
+  "statusCode": 400,
+  "success": false
+}
+```
+
+#### Kayıt Bulunamadı — 404
+
+```json
+{
+  "data": null,
+  "message": "Task not found with id: 999",
+  "statusCode": 404,
+  "success": false
+}
+```
+
+#### Beklenmeyen Hata — 500
+
+```json
+{
+  "data": null,
+  "message": "Beklenmeyen bir hata oluştu",
+  "statusCode": 500,
+  "success": false
+}
+```
+
+### Controllerların Sadeleşmesi
+
+Controllerlar iş kuralı veya hata mesajı üretmez. Yalnızca requesti alır, service metodunu çağırır ve service sonucundaki gerçek HTTP durum kodunu response olarak döndürür.
+
+## Unit Testler
+
+Service katmanı için toplam 24 unit test bulunmaktadır.
+
+### Test Matrisi
+
+Altı farklı senaryonun her biri için TP, TN, FP ve FN kontrolleri uygulanmıştır:
+
+1. `getUserById` — user var/yok
+2. `createTask` — atanacak user var/yok
+3. `getTaskById` — task var/yok
+4. `updateTask` — güncellenecek task var/yok
+5. `updateTask` — atanacak user var/yok
+6. `deleteTask` — task var/yok
+
+### TP, TN, FP ve FN
+
+- **TP:** Kayıt gerçekten var ve service başarılı sonuç döndürür.
+- **TN:** Kayıt gerçekten yok ve service başarısız sonuç döndürür.
+- **FP kontrolü:** Kayıt yokken service'in yanlışlıkla başarılı sonuç döndürmediği doğrulanır.
+- **FN kontrolü:** Kayıt varken service'in yanlışlıkla başarısız sonuç döndürmediği doğrulanır.
+
+Testleri çalıştırmak için:
+
+```powershell
+mvn clean test
+```
+
+Son test sonucu:
 
 ```text
-Tests run: 9
+TaskServiceTest: 20
+UserServiceTest: 4
+
+Tests run: 24
 Failures: 0
 Errors: 0
 Skipped: 0
 BUILD SUCCESS
 ```
 
-Başarılı ve hatalı senaryolar birlikte test edilmiştir. Refactoring sonrasında da testlerin tamamı geçtiği için uygulama davranışının korunduğu doğrulanmıştır.
-
 ## Veritabanı Tabloları
-
-Uygulama çalıştığında H2 üzerinde şu tablolar oluşur:
 
 - `USERS`
 - `TASKS`
 - `TASK_USERS`
 
-`TASK_USERS` tablosu, ManyToMany ilişki için kullanılan ara tablodur. Aynı `TASK_ID` için birden fazla `USER_ID` bulunması, bir taskın birden fazla kullanıcıya atanabildiğini gösterir.
+`TASK_USERS` tablosu ManyToMany ilişki için kullanılan ara tablodur.

@@ -3,10 +3,9 @@ package com.sisbim.taskmanagement.controller;
 import com.sisbim.taskmanagement.dto.TaskCreateRequest;
 import com.sisbim.taskmanagement.dto.TaskResponse;
 import com.sisbim.taskmanagement.dto.TaskUpdateRequest;
-import com.sisbim.taskmanagement.response.ApiResponse;
+import com.sisbim.taskmanagement.result.ServiceResult;
 import com.sisbim.taskmanagement.service.TaskService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,67 +22,67 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<TaskResponse>> createTask(
+    public ResponseEntity<ServiceResult<TaskResponse>> createTask(
             @Valid @RequestBody TaskCreateRequest request
     ) {
-        TaskResponse task = taskService.createTask(request);
+        ServiceResult<TaskResponse> result =
+                taskService.createTask(request);
 
-        ApiResponse<TaskResponse> response = new ApiResponse<>(
-                task,
-                "Task başarıyla oluşturuldu",
-                HttpStatus.CREATED.value()
-        );
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<TaskResponse>>> getAllTasks() {
-        List<TaskResponse> tasks = taskService.getAllTasks();
+    public ResponseEntity<ServiceResult<List<TaskResponse>>> getAllTasks() {
+        ServiceResult<List<TaskResponse>> result =
+                taskService.getAllTasks();
 
-        ApiResponse<List<TaskResponse>> response = new ApiResponse<>(
-                tasks,
-                "Tasklar başarıyla listelendi",
-                HttpStatus.OK.value()
-        );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TaskResponse>> getTaskById(
+    public ResponseEntity<ServiceResult<TaskResponse>> getTaskById(
             @PathVariable Long id
     ) {
-        TaskResponse task = taskService.getTaskById(id);
+        ServiceResult<TaskResponse> result =
+                taskService.getTaskById(id);
 
-        ApiResponse<TaskResponse> response = new ApiResponse<>(
-                task,
-                "Task başarıyla getirildi",
-                HttpStatus.OK.value()
-        );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<TaskResponse>> updateTask(
+    public ResponseEntity<ServiceResult<TaskResponse>> updateTask(
             @PathVariable Long id,
             @Valid @RequestBody TaskUpdateRequest request
     ) {
-        TaskResponse task = taskService.updateTask(id, request);
+        ServiceResult<TaskResponse> result =
+                taskService.updateTask(id, request);
 
-        ApiResponse<TaskResponse> response = new ApiResponse<>(
-                task,
-                "Task başarıyla güncellendi",
-                HttpStatus.OK.value()
-        );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        taskService.deleteTask(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<ServiceResult<Void>> deleteTask(
+            @PathVariable Long id
+    ) {
+        ServiceResult<Void> result =
+                taskService.deleteTask(id);
+
+        if (result.isSuccess()) {
+            return ResponseEntity
+                    .status(result.getStatusCode())
+                    .build();
+        }
+
+        return ResponseEntity
+                .status(result.getStatusCode())
+                .body(result);
     }
 }
